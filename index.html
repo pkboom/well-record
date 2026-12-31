@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ontario Well Record</title>
+<meta name="description" content="Log a new well on your phone, and load it into Ontario's own well record form. The first 3 records are free, with no sign-up.">
+<style>
+:root { --ground: #e6e9ec; --paper: #fff; --ink: #1c2a38; --quiet: #52606e; --line: #b7c0c9; --water: #1f5f8b; --alert: #a32318; --done: #2c6545; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 1rem/1.45 "Gill Sans", "Gill Sans MT", "Trebuchet MS", sans-serif; }
+h1, h2, p, ol, fieldset { margin: 0; padding: 0; }
+fieldset { min-width: 0; border: 0; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--water); outline-offset: 2px; }
+a { color: var(--water); }
+.intro { padding: 1.5rem 2rem 0; }
+.intro h1 { font-size: 1.8rem; line-height: 1.2; }
+.intro p, footer p { max-width: 65ch; margin-top: .35rem; color: var(--quiet); }
+main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem); gap: 2rem; max-width: 76rem; padding: 1.5rem 2rem 3rem; }
+section { margin-bottom: 1rem; padding: 1.1rem 1.2rem 1.3rem; background: var(--paper); }
+h2 { margin-bottom: .7rem; font-size: 1.15rem; line-height: 1.25; }
+h2 + .note { margin: -.4rem 0 .8rem; }
+.note { color: var(--quiet); font-size: .9rem; }
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .7rem .8rem; }
+.fields + .fields, .fields + button, .fields + .note, .rows + button, button + .fields, .choices + .fields { margin-top: .9rem; }
+label { display: flex; flex-direction: column; justify-content: space-between; gap: .2rem; font-size: .9rem; line-height: 1.25; }
+label.wide { grid-column: 1 / -1; }
+input, select, textarea { width: 100%; height: 2.75rem; padding: 0 .6rem; border: 1px solid #74818e; border-radius: 3px; background: var(--paper); color: inherit; font: inherit; font-size: 1rem; }
+textarea { height: 5rem; padding: .5rem .6rem; }
+input[type=file] { height: auto; padding: .6rem; }
+.incomplete { color: var(--alert); font-weight: 600; }
+.incomplete :is(input, select, textarea) { border: 2px solid var(--alert); }
+.choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0 .8rem; }
+.choices label { flex-direction: row; justify-content: flex-start; align-items: center; gap: .55rem; min-height: 2.5rem; font-size: 1rem; }
+.choices input { flex: none; width: 1.25rem; height: 1.25rem; accent-color: var(--water); }
+.choices + .fields label, .incomplete .choices { font-weight: 400; }
+.rows { list-style: none; }
+.rows li { margin-bottom: .7rem; padding: .7rem .8rem .9rem; border-left: 8px solid var(--swatch, var(--line)); background: #f3f5f6; }
+.rows .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: .4rem; }
+.rows .fields { grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); }
+.levels { grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr)); }
+button { min-height: 2.75rem; padding: .5rem 1.1rem; border: 2px solid var(--ink); border-radius: 3px; background: var(--ink); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+button.plain { background: var(--paper); color: var(--ink); }
+button.remove { min-height: 2.25rem; padding: 0 .2rem; border: 0; background: none; color: var(--quiet); font-weight: 400; text-decoration: underline; }
+summary { min-height: 2.5rem; padding-top: .5rem; color: var(--water); cursor: pointer; }
+#mapView { display: block; max-width: 100%; max-height: 16rem; margin-top: .8rem; border: 1px solid var(--line); }
+aside { position: sticky; top: 1rem; align-self: start; }
+#log { display: block; width: 100%; height: auto; }
+#log text { fill: var(--ink); font-size: 12px; }
+#status { margin: .8rem 0; color: var(--alert); font-weight: 600; }
+#status.complete { color: var(--done); }
+#limit { margin: .8rem 0; font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+.steps { margin-top: 1rem; padding-left: 1.3rem; }
+.steps li { margin-top: .35rem; }
+footer { padding: 0 2rem 2rem; }
+@media (max-width: 60rem) {
+  main { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 1rem 0 2rem; }
+  .intro, footer { padding-inline: 1rem; }
+  aside { position: static; }
+  form > .actions { padding: 0 1rem 1rem; }
+  input, select { height: 3rem; }
+}
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Ontario Well Record</h1>
+  <p>Log a new well on your phone or computer, and load it into the Ministry's own form, ready to validate and sign. Your first 3 records are free, with no sign-up.</p>
+  <p>What you type is saved on this device as you go, and stays on it. This page covers new wells, not abandoned ones.</p>
+</div>
+<main>
+  <form id="entry" autocomplete="off">
+    <section><h2>Well</h2><div class="fields" data-fields="well"></div></section>
+    <section><h2>Owner</h2><div class="fields" data-fields="owner"></div></section>
+    <section><h2>Location</h2><div class="fields" data-fields="location"></div><button type="button" class="plain" id="locate">Use my location</button><p class="note" id="located" role="status">Stand at the well. This fills in the UTM zone, easting, and northing.</p>
+      <div class="fields"><label class="wide">Map or sketch<input type="file" id="map" name="map" accept="image/*"></label></div>
+      <p class="note">Use a photo of your sketch, or a picture of a map. The Ministry asks for a mark at the well, a scale, and the nearest street, building, or water.</p><img id="mapView" alt="The map or sketch you added" hidden></section>
+    <section><h2>Soil and rock layers, from the top</h2><ol class="rows" data-rows="layers"></ol></section>
+    <section><h2>Hole diameter, from the top</h2><ol class="rows" data-rows="holes"></ol></section>
+    <section><h2>Casing and open hole</h2><p class="note">For casing above the ground, use a negative number, such as -0.4.</p><ol class="rows" data-rows="casings"></ol></section>
+    <section><h2>Well screen, if there is one</h2><ol class="rows" data-rows="screens"></ol></section>
+    <section><h2>Annular space sealant</h2><ol class="rows" data-rows="seals"></ol></section>
+    <section><h2>Water found</h2><ol class="rows" data-rows="waters"></ol></section>
+    <section><h2>Method of construction</h2><div class="choices" data-choices="methods"></div><div class="fields"><label>Other method<input name="methodsOther"></label></div></section>
+    <section><h2>Well use</h2><div class="choices" data-choices="uses"></div><div class="fields"><label>Other use<input name="usesOther"></label></div></section>
+    <section><h2>Well status</h2><div class="choices" data-choices="statuses"></div><div class="fields"><label>Other status<input name="statusesOther"></label></div></section>
+    <section><h2>Pumping test</h2><div class="fields" data-fields="test"></div>
+      <div class="choices"><label><input type="checkbox" name="discontinued">Pumping stopped early</label></div>
+      <div class="fields" id="reason"><label class="wide">Reason<input name="reason"></label></div>
+      <details><summary>Water level during pumping, by minute</summary><div class="fields levels" data-levels="down"></div></details>
+      <details><summary>Water level during recovery, by minute</summary><div class="fields levels" data-levels="up"></div></details></section>
+    <section><h2>Finish</h2><div class="fields" data-fields="finish"></div></section>
+    <section><h2>Your company</h2><p class="note">This page remembers your company for the next well.</p><div class="fields" data-fields="company"></div></section>
+    <div class="actions"><button type="button" class="plain" id="next">Start a new well</button><button type="button" class="plain" id="clear">Clear everything</button></div>
+  </form>
+  <aside><section>
+    <h2>This well</h2>
+    <svg id="log" viewBox="0 0 320 340" role="img" aria-label="Drawing of the well to scale"></svg>
+    <p id="due" class="note"></p>
+    <p id="status" role="status"></p>
+    <p id="limit" hidden>You've used your 3 free records. Email <a href="mailto:ppotpo@gmail.com?subject=Ontario%20Well%20Record">ppotpo@gmail.com</a> to keep going.</p>
+    <div class="actions" id="make"><button type="button" id="save">Save the data file</button><button type="button" class="plain" id="share" hidden>Send the data file</button></div>
+    <ol class="steps note">
+      <li>Download <a href="https://forms.mgcs.gov.on.ca/en/dataset/012-2193">the Ministry's form</a>, 2193E, to a computer. Open it in Adobe Reader, not in a browser.</li>
+      <li>In Adobe Reader, choose Form Options, and then Import Data. Pick your data file.</li>
+      <li>Check every page. Section 3 also shows an empty part for abandoned wells. Leave it empty. If the well flows, tick Flowing and add the rate.</li>
+      <li>Tick the declaration, press Validate, and sign.</li>
+    </ol>
+  </section></aside>
+</main>
+<footer>
+  <p>Not affiliated with the Government of Ontario. You are responsible for the record that you sign.</p>
+  <p>The page uses a counting service, Abacus, to count visitors and saved records. It doesn't send anything you type.</p>
+  <p>Made by Keunbae Park, a developer in Hamilton. Questions or problems: <a href="mailto:ppotpo@gmail.com">ppotpo@gmail.com</a></p>
+</footer>
+<datalist id="townships"></datalist>
+<script src="lists.js"></script>
+<script src="well.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
